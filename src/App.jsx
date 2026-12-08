@@ -1,36 +1,69 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 
-const SAMPLE_WORDS = ['resilient', 'serendipity', 'eloquent', '蘋果', '機會'];
+const DIFFICULTY_META = {
+  beginner: { label: '🌱 初級', fullName: '🌱 初級（基礎日常）', bg: '#dcfce7', color: '#15803d', border: '#86efac' },
+  intermediate: { label: '🌿 中級', fullName: '🌿 中級（學測／英檢）', bg: '#fef3c7', color: '#b45309', border: '#fcd34d' },
+  advanced: { label: '🔥 高級', fullName: '🔥 高級（進階挑戰）', bg: '#fee2e2', color: '#b91c1c', border: '#fca5a5' },
+};
 
+const SAMPLE_WORDS_BY_DIFF = {
+  ALL: ['habit', 'courage', 'achieve', 'resilient', '蘋果'],
+  beginner: ['habit', 'courage', 'journey', 'improve', '蘋果'],
+  intermediate: ['achieve', 'balance', 'crucial', 'flexible', '機會'],
+  advanced: ['resilient', 'serendipity', 'eloquent', 'ephemeral', 'ubiquitous'],
+};
+
+// 30 個三級分級內建精選單字庫
 const STARTER_DECK = [
-  { word: 'resilient', phonetic: '/rɪˈzɪljənt/', partOfSpeech: 'adjective', zh: '有韌性的；能迅速恢復的', definition: 'Able to withstand or recover quickly from difficult conditions.', example: 'She is a resilient girl who never gives up.', status: 'learning', tag: '必考精選', note: '字根 re(向後)+sili(跳) → 彈回來 → 有韌性的' },
-  { word: 'serendipity', phonetic: '/ˌsɛrənˈdɪpɪti/', partOfSpeech: 'noun', zh: '意外發現珍奇事物的運氣；機緣巧合', definition: 'The occurrence of events by chance in a happy or beneficial way.', example: 'Finding that rare book was pure serendipity.', status: 'learning', tag: '必考精選', note: '' },
-  { word: 'eloquent', phonetic: '/ˈɛləkwənt/', partOfSpeech: 'adjective', zh: '雄辯的；有口才的', definition: 'Fluent or persuasive in speaking or writing.', example: 'He gave an eloquent speech at the graduation ceremony.', status: 'learning', tag: '必考精選', note: 'e(出)+loqu(說) → 說得很流利 → 雄辯的' },
-  { word: 'ephemeral', phonetic: '/ɪˈfɛmərəl/', partOfSpeech: 'adjective', zh: '短暫的；朝生暮死的', definition: 'Lasting for a very short time.', example: 'Fame in the digital age can be ephemeral.', status: 'learning', tag: '必考精選', note: '' },
-  { word: 'ubiquitous', phonetic: '/juːˈbɪkwɪtəs/', partOfSpeech: 'adjective', zh: '無所不在的；普遍存在的', definition: 'Present, appearing, or found everywhere.', example: 'Smartphones have become ubiquitous in daily life.', status: 'learning', tag: '必考精選', note: '' },
-  { word: 'pragmatic', phonetic: '/præɡˈmætɪk/', partOfSpeech: 'adjective', zh: '務實的；實用主義的', definition: 'Dealing with things sensibly and realistically.', example: 'We need a pragmatic approach to solve this problem.', status: 'learning', tag: '必考精選', note: '' },
-  { word: 'ambiguous', phonetic: '/æmˈbɪɡjuəs/', partOfSpeech: 'adjective', zh: '模稜兩可的；含糊不清的', definition: 'Open to more than one interpretation; not having one obvious meaning.', example: 'His reply was somewhat ambiguous.', status: 'learning', tag: '必考精選', note: 'ambi(兩者) → 兩邊都可以解釋 → 模稜兩可' },
-  { word: 'meticulous', phonetic: '/məˈtɪkjʊləs/', partOfSpeech: 'adjective', zh: '一絲不苟的；極其細心的', definition: 'Showing great attention to detail; very careful and precise.', example: 'She is meticulous about keeping records.', status: 'learning', tag: '必考精選', note: '' },
-  { word: 'catalyst', phonetic: '/ˈkætəlɪst/', partOfSpeech: 'noun', zh: '催化劑；促成因素', definition: 'A person or thing that precipitates an event.', example: 'The new policy acted as a catalyst for change.', status: 'learning', tag: '必考精選', note: '' },
-  { word: 'inevitable', phonetic: '/ɪnˈɛvɪtəbl/', partOfSpeech: 'adjective', zh: '不可避免的；必然發生的', definition: 'Certain to happen; unavoidable.', example: 'Change is an inevitable part of life.', status: 'learning', tag: '必考精選', note: 'in(不)+evitable(可避免) → 不可避免的' },
+  // 🌱 初級（基礎日常 10 字）
+  { word: 'habit', phonetic: '/ˈhæbɪt/', partOfSpeech: 'noun', zh: '習慣；習性', definition: 'A settled or regular tendency or practice, especially one that is hard to give up.', example: 'Reading before bed is a good habit.', status: 'learning', tag: '基礎日常', difficulty: 'beginner', note: '' },
+  { word: 'courage', phonetic: '/ˈkɜːrɪdʒ/', partOfSpeech: 'noun', zh: '勇氣；膽量', definition: 'The ability to do something that frightens one; bravery.', example: 'It takes courage to speak in front of a large crowd.', status: 'learning', tag: '基礎日常', difficulty: 'beginner', note: '' },
+  { word: 'journey', phonetic: '/ˈdʒɜːrni/', partOfSpeech: 'noun', zh: '旅程；旅行', definition: 'An act of traveling from one place to another.', example: 'Life is a long and exciting journey.', status: 'learning', tag: '基礎日常', difficulty: 'beginner', note: '' },
+  { word: 'improve', phonetic: '/ɪmˈpruːv/', partOfSpeech: 'verb', zh: '改善；進步；提升', definition: 'To make or become better.', example: 'Practice every day will improve your English.', status: 'learning', tag: '基礎日常', difficulty: 'beginner', note: '' },
+  { word: 'curious', phonetic: '/ˈkjʊriəs/', partOfSpeech: 'adjective', zh: '好奇的；求知慾強的', definition: 'Eager to know or learn something.', example: 'Children are naturally curious about the world.', status: 'learning', tag: '基礎日常', difficulty: 'beginner', note: '' },
+  { word: 'patient', phonetic: '/ˈpeɪʃnt/', partOfSpeech: 'adjective', zh: '有耐心的', definition: 'Able to accept or tolerate delays, problems, or suffering without becoming annoyed.', example: 'Please be patient while the page loads.', status: 'learning', tag: '基礎日常', difficulty: 'beginner', note: '當名詞時也可當「病人」' },
+  { word: 'protect', phonetic: '/prəˈtɛkt/', partOfSpeech: 'verb', zh: '保護；防護', definition: 'Keep safe from harm or injury.', example: 'Sunglasses protect your eyes from the sun.', status: 'learning', tag: '基礎日常', difficulty: 'beginner', note: '' },
+  { word: 'honest', phonetic: '/ˈɑːnɪst/', partOfSpeech: 'adjective', zh: '誠實的；正直的', definition: 'Free of deceit; truthful and sincere.', example: 'Thank you for being so honest with me.', status: 'learning', tag: '基礎日常', difficulty: 'beginner', note: '字首 h 不發音' },
+  { word: 'prepare', phonetic: '/prɪˈpɛr/', partOfSpeech: 'verb', zh: '準備；預備', definition: 'Make something ready for use or consideration.', example: 'We need to prepare for the upcoming exam.', status: 'learning', tag: '基礎日常', difficulty: 'beginner', note: '' },
+  { word: 'ancient', phonetic: '/ˈeɪnʃənt/', partOfSpeech: 'adjective', zh: '古老的；古代的', definition: 'Belonging to the very distant past and no longer in existence.', example: 'They visited ancient temples during their trip.', status: 'learning', tag: '基礎日常', difficulty: 'beginner', note: '' },
+
+  // 🌿 中級（學測／英檢 10 字）
+  { word: 'achieve', phonetic: '/əˈtʃiːv/', partOfSpeech: 'verb', zh: '達成；實現；完成', definition: 'Successfully bring about or reach a desired objective or result by effort.', example: 'She worked hard to achieve her goals.', status: 'learning', tag: '學測核心', difficulty: 'intermediate', note: '' },
+  { word: 'balance', phonetic: '/ˈbæləns/', partOfSpeech: 'noun', zh: '平衡；均衡', definition: 'An even distribution of weight or amount enabling someone or something to remain steady.', example: 'It is important to keep a balance between study and rest.', status: 'learning', tag: '學測核心', difficulty: 'intermediate', note: '' },
+  { word: 'crucial', phonetic: '/ˈkruːʃl/', partOfSpeech: 'adjective', zh: '至關重要的；關鍵性的', definition: 'Decisive or critical, especially in the success or failure of something.', example: 'Good communication is crucial for teamwork.', status: 'learning', tag: '學測核心', difficulty: 'intermediate', note: '' },
+  { word: 'flexible', phonetic: '/ˈflɛksəbl/', partOfSpeech: 'adjective', zh: '有彈性的；靈活的', definition: 'Capable of bending easily without breaking; able to change to adapt to new conditions.', example: 'Our schedule is flexible, so we can meet anytime.', status: 'learning', tag: '學測核心', difficulty: 'intermediate', note: 'flex(彎曲) + ible(可...的)' },
+  { word: 'efficient', phonetic: '/ɪˈfɪʃnt/', partOfSpeech: 'adjective', zh: '有效率的；能幹的', definition: 'Achieving maximum productivity with minimum wasted effort or expense.', example: 'Taking the subway is the most efficient way to travel.', status: 'learning', tag: '學測核心', difficulty: 'intermediate', note: '' },
+  { word: 'adapt', phonetic: '/əˈdæpt/', partOfSpeech: 'verb', zh: '適應；改編', definition: 'Become adjusted to new conditions.', example: 'Animals must adapt to changes in their environment.', status: 'learning', tag: '學測核心', difficulty: 'intermediate', note: '注意與 adopt（領養/採納）區分' },
+  { word: 'essential', phonetic: '/ɪˈsɛnʃl/', partOfSpeech: 'adjective', zh: '不可或缺的；必要的', definition: 'Absolutely necessary; extremely important.', example: 'Water is essential for all living things.', status: 'learning', tag: '學測核心', difficulty: 'intermediate', note: '' },
+  { word: 'generous', phonetic: '/ˈdʒɛnərəs/', partOfSpeech: 'adjective', zh: '慷慨的；大方的', definition: 'Showing a readiness to give more of something than is strictly necessary.', example: 'It was very generous of you to share your notes.', status: 'learning', tag: '學測核心', difficulty: 'intermediate', note: '' },
+  { word: 'maintain', phonetic: '/meɪnˈteɪn/', partOfSpeech: 'verb', zh: '維持；保養；主張', definition: 'Cause or enable a condition or state of affairs to continue.', example: 'Exercise helps maintain good physical health.', status: 'learning', tag: '學測核心', difficulty: 'intermediate', note: '' },
+  { word: 'potential', phonetic: '/pəˈtɛnʃl/', partOfSpeech: 'noun', zh: '潛力；可能性', definition: 'Latent qualities or abilities that may be developed and lead to future success.', example: 'Every student has the potential to succeed.', status: 'learning', tag: '學測核心', difficulty: 'intermediate', note: '' },
+
+  // 🔥 高級（進階挑戰 10 字）
+  { word: 'resilient', phonetic: '/rɪˈzɪljənt/', partOfSpeech: 'adjective', zh: '有韌性的；能迅速恢復的', definition: 'Able to withstand or recover quickly from difficult conditions.', example: 'She is a resilient girl who never gives up.', status: 'learning', tag: '高階挑戰', difficulty: 'advanced', note: '字根 re(向後)+sili(跳) → 彈回來 → 有韌性的' },
+  { word: 'serendipity', phonetic: '/ˌsɛrənˈdɪpɪti/', partOfSpeech: 'noun', zh: '意外發現珍奇事物的運氣；機緣巧合', definition: 'The occurrence of events by chance in a happy or beneficial way.', example: 'Finding that rare book was pure serendipity.', status: 'learning', tag: '高階挑戰', difficulty: 'advanced', note: '' },
+  { word: 'eloquent', phonetic: '/ˈɛləkwənt/', partOfSpeech: 'adjective', zh: '雄辯的；有口才的', definition: 'Fluent or persuasive in speaking or writing.', example: 'He gave an eloquent speech at the graduation ceremony.', status: 'learning', tag: '高階挑戰', difficulty: 'advanced', note: 'e(出)+loqu(說) → 說得很流利 → 雄辯的' },
+  { word: 'ephemeral', phonetic: '/ɪˈfɛmərəl/', partOfSpeech: 'adjective', zh: '短暫的；朝生暮死的', definition: 'Lasting for a very short time.', example: 'Fame in the digital age can be ephemeral.', status: 'learning', tag: '高階挑戰', difficulty: 'advanced', note: '' },
+  { word: 'ubiquitous', phonetic: '/juːˈbɪkwɪtəs/', partOfSpeech: 'adjective', zh: '無所不在的；普遍存在的', definition: 'Present, appearing, or found everywhere.', example: 'Smartphones have become ubiquitous in daily life.', status: 'learning', tag: '高階挑戰', difficulty: 'advanced', note: '' },
+  { word: 'pragmatic', phonetic: '/præɡˈmætɪk/', partOfSpeech: 'adjective', zh: '務實的；實用主義的', definition: 'Dealing with things sensibly and realistically.', example: 'We need a pragmatic approach to solve this problem.', status: 'learning', tag: '高階挑戰', difficulty: 'advanced', note: '' },
+  { word: 'ambiguous', phonetic: '/æmˈbɪɡjuəs/', partOfSpeech: 'adjective', zh: '模稜兩可的；含糊不清的', definition: 'Open to more than one interpretation; not having one obvious meaning.', example: 'His reply was somewhat ambiguous.', status: 'learning', tag: '高階挑戰', difficulty: 'advanced', note: 'ambi(兩者) → 兩邊都可以解釋 → 模稜兩可' },
+  { word: 'meticulous', phonetic: '/məˈtɪkjʊləs/', partOfSpeech: 'adjective', zh: '一絲不苟的；極其細心的', definition: 'Showing great attention to detail; very careful and precise.', example: 'She is meticulous about keeping records.', status: 'learning', tag: '高階挑戰', difficulty: 'advanced', note: '' },
+  { word: 'catalyst', phonetic: '/ˈkætəlɪst/', partOfSpeech: 'noun', zh: '催化劑；促成因素', definition: 'A person or thing that precipitates an event.', example: 'The new policy acted as a catalyst for change.', status: 'learning', tag: '高階挑戰', difficulty: 'advanced', note: '' },
+  { word: 'inevitable', phonetic: '/ɪnˈɛvɪtəbl/', partOfSpeech: 'adjective', zh: '不可避免的；必然發生的', definition: 'Certain to happen; unavoidable.', example: 'Change is an inevitable part of life.', status: 'learning', tag: '高階挑戰', difficulty: 'advanced', note: 'in(不)+evitable(可避免) → 不可避免的' },
 ];
 
-// 創意功能 4：每日詞彙扭蛋機稀有池
 const GACHA_POOL = [
-  { rarity: 'SSR 🌟', word: 'petrichor', phonetic: '/ˈpɛtrɪkɔːr/', partOfSpeech: 'noun', zh: '雨後泥土散發的清新芬芳', definition: 'A pleasant smell that frequently accompanies the first rain after a long period of warm, dry weather.', example: 'I love the fresh petrichor after a summer storm.', tag: '稀有扭蛋' },
-  { rarity: 'SSR 🌟', word: 'epiphany', phonetic: '/ɪˈpɪfəni/', partOfSpeech: 'noun', zh: '頓悟；靈光一現的時刻', definition: 'A moment of sudden and great revelation or realization.', example: 'She had an epiphany while walking in the park.', tag: '稀有扭蛋' },
-  { rarity: 'SSR 🌟', word: 'wanderlust', phonetic: '/ˈwɒndəlʌst/', partOfSpeech: 'noun', zh: '對旅行的強烈渴望；流浪癖', definition: 'A strong desire to travel and explore the world.', example: 'His wanderlust took him to over thirty countries.', tag: '稀有扭蛋' },
-  { rarity: 'SR ✨', word: 'luminescence', phonetic: '/ˌluːmɪˈnɛsns/', partOfSpeech: 'noun', zh: '冷光；生物發光（如螢火蟲）', definition: 'The emission of light not caused by heat.', example: 'The luminescence of fireflies lit up the dark forest.', tag: '稀有扭蛋' },
-  { rarity: 'SR ✨', word: 'solitude', phonetic: '/ˈsɒlɪtjuːd/', partOfSpeech: 'noun', zh: '享受獨處的寧靜；清靜', definition: 'The state or situation of being alone peacefully.', example: 'He enjoyed the peace and solitude of the mountains.', tag: '稀有扭蛋' },
-  { rarity: 'SR ✨', word: 'euphoria', phonetic: '/juːˈfɔːriə/', partOfSpeech: 'noun', zh: '極度興奮；狂喜的感覺', definition: 'A feeling or state of intense excitement and happiness.', example: 'The team was in a state of euphoria after winning the championship.', tag: '稀有扭蛋' },
-  { rarity: 'R 🍀', word: 'versatile', phonetic: '/ˈvɜːrsətaɪl/', partOfSpeech: 'adjective', zh: '多才多藝的；多用途的', definition: 'Able to adapt or be adapted to many different functions or activities.', example: 'Eggs are a very versatile ingredient in cooking.', tag: '稀有扭蛋' },
-  { rarity: 'R 🍀', word: 'tenacious', phonetic: '/təˈneɪʃəs/', partOfSpeech: 'adjective', zh: '頑強的；堅持不懈的', definition: 'Tending to keep a firm hold of something; clinging or adhering closely.', example: 'She is a tenacious defender on the basketball court.', tag: '稀有扭蛋' },
+  { rarity: 'R 🍀', difficulty: 'beginner', word: 'cozy', phonetic: '/ˈkoʊzi/', partOfSpeech: 'adjective', zh: '舒適溫暖的；愜意的', definition: 'Giving a feeling of comfort, warmth, and relaxation.', example: 'We spent a cozy evening by the fireplace.', tag: '稀有扭蛋' },
+  { rarity: 'R 🍀', difficulty: 'beginner', word: 'breeze', phonetic: '/briːz/', partOfSpeech: 'noun', zh: '微風；輕風', definition: 'A gentle wind.', example: 'A cool breeze blew across the beach.', tag: '稀有扭蛋' },
+  { rarity: 'SR ✨', difficulty: 'intermediate', word: 'nostalgia', phonetic: '/nəˈstældʒə/', partOfSpeech: 'noun', zh: '懷舊；思鄉之情', definition: 'A sentimental longing or affection for the past.', example: 'Looking at old photos filled her with nostalgia.', tag: '稀有扭蛋' },
+  { rarity: 'SR ✨', difficulty: 'intermediate', word: 'solitude', phonetic: '/ˈsɒlɪtjuːd/', partOfSpeech: 'noun', zh: '享受獨處的寧靜；清靜', definition: 'The state or situation of being alone peacefully.', example: 'He enjoyed the peace and solitude of the mountains.', tag: '稀有扭蛋' },
+  { rarity: 'SSR 🌟', difficulty: 'advanced', word: 'petrichor', phonetic: '/ˈpɛtrɪkɔːr/', partOfSpeech: 'noun', zh: '雨後泥土散發的清新芬芳', definition: 'A pleasant smell that frequently accompanies the first rain after warm, dry weather.', example: 'I love the fresh petrichor after a summer storm.', tag: '稀有扭蛋' },
+  { rarity: 'SSR 🌟', difficulty: 'advanced', word: 'epiphany', phonetic: '/ɪˈpɪfəni/', partOfSpeech: 'noun', zh: '頓悟；靈光一現的時刻', definition: 'A moment of sudden and great revelation or realization.', example: 'She had an epiphany while walking in the park.', tag: '稀有扭蛋' },
 ];
 
-// 創意功能 1：RPG 魔王關卡設定
 const BOSS_LIST = [
-  { id: 1, name: '史萊姆單字學徒', emoji: '🟢', maxHp: 60, title: '見習詞彙獵人', desc: '適合暖身的小怪，答對 3 題即可擊敗！' },
-  { id: 2, name: '文法迷宮石像鬼', emoji: '🗿', maxHp: 100, title: '文法破壁者', desc: '防禦力較高，善用連勝爆擊快速破防！' },
+  { id: 1, name: '史萊姆單字學徒', emoji: '🟢', maxHp: 60, title: '見習詞彙獵人', desc: '適合初級暖身的小怪，答對 3 題即可擊敗！' },
+  { id: 2, name: '文法迷宮石像鬼', emoji: '🗿', maxHp: 100, title: '文法破壁者', desc: '中級防禦魔物，善用連勝爆擊快速破防！' },
   { id: 3, name: '段考烈焰終極巨龍', emoji: '🐉', maxHp: 160, title: '傳說級詞彙屠龍者', desc: '終極大魔王！考驗你的真實單字實力！' },
 ];
 
@@ -57,19 +90,27 @@ function getTodayStr() {
   return new Date().toISOString().slice(0, 10);
 }
 
+// 根據單字長度自動推估預設難度等級
+function guessWordDifficulty(word) {
+  if (word.length <= 6) return 'beginner';
+  if (word.length <= 9) return 'intermediate';
+  return 'advanced';
+}
+
 export default function App() {
   const [darkMode, setDarkMode] = useState(false);
-  // 導覽分頁：'search' | 'vocab' | 'practice' | 'rpg' | 'chain'
+  // 全站預設從「初級」開始，降低入門門檻
+  const [globalDifficulty, setGlobalDifficulty] = useState('beginner'); // 'ALL' | 'beginner' | 'intermediate' | 'advanced'
   const [activeTab, setActiveTab] = useState('search');
   const [query, setQuery] = useState('');
   const [wordData, setWordData] = useState(null);
   const [zhTranslation, setZhTranslation] = useState('');
   const [searchedFromZh, setSearchedFromZh] = useState('');
-  const [selectedTagOnSave, setSelectedTagOnSave] = useState('一般單字');
+  const [selectedTagOnSave, setSelectedTagOnSave] = useState('基礎日常');
+  const [selectedDiffOnSave, setSelectedDiffOnSave] = useState('beginner');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // 每日學習任務與稱號
   const [dailyStats, setDailyStats] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('my_daily_stats') || 'null');
@@ -114,7 +155,6 @@ export default function App() {
     });
   }, []);
 
-  // 最近查詢
   const [recentSearches, setRecentSearches] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('my_recent_searches') || '[]');
@@ -123,10 +163,14 @@ export default function App() {
     }
   });
 
-  // 生字本狀態
   const [savedWords, setSavedWords] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('my_english_vocab') || '[]');
+      const parsed = JSON.parse(localStorage.getItem('my_english_vocab') || '[]');
+      // 幫舊資料自動補上 difficulty 欄位
+      return parsed.map((w) => ({
+        difficulty: w.difficulty || guessWordDifficulty(w.word),
+        ...w,
+      }));
     } catch {
       return [];
     }
@@ -134,14 +178,14 @@ export default function App() {
   const [vocabFilter, setVocabFilter] = useState('all');
   const [tagFilter, setTagFilter] = useState('ALL');
   const [editingWord, setEditingWord] = useState(null);
-  const [editForm, setEditForm] = useState({ zh: '', tag: '', note: '', example: '' });
+  const [editForm, setEditForm] = useState({ zh: '', tag: '', difficulty: 'beginner', note: '', example: '' });
 
-  // 創意功能 4：詞彙扭蛋機狀態
+  // 扭蛋機
   const [gachaTokens, setGachaTokens] = useState(3);
   const [gachaSpinning, setGachaSpinning] = useState(false);
   const [gachaPrize, setGachaPrize] = useState(null);
 
-  // 練習區模式：'choice' | 'spelling' | 'listening' | 'cloze' | 'flashcards' | 'speaking'
+  // 測驗與口說
   const [quizMode, setQuizMode] = useState('choice');
   const [quizSource, setQuizSource] = useState('all');
   const [quizTag, setQuizTag] = useState('ALL');
@@ -155,16 +199,14 @@ export default function App() {
   const [spellingResult, setSpellingResult] = useState(null);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
-
-  // 翻轉字卡狀態
   const [isFlipped, setIsFlipped] = useState(false);
 
-  // 創意功能 2：AI 口說發音教練狀態
+  // AI 口說
   const [isListeningMic, setIsListeningMic] = useState(false);
   const [spokenText, setSpokenText] = useState('');
   const [speechScore, setSpeechScore] = useState(null);
 
-  // 創意功能 1：單字 RPG 打怪獸狀態
+  // RPG 打怪獸
   const [bossIdx, setBossIdx] = useState(0);
   const [bossHp, setBossHp] = useState(BOSS_LIST[0].maxHp);
   const [playerHearts, setPlayerHearts] = useState(5);
@@ -172,9 +214,9 @@ export default function App() {
   const [rpgQuestion, setRpgQuestion] = useState(null);
   const [rpgOptions, setRpgOptions] = useState([]);
   const [rpgLog, setRpgLog] = useState('遭遇野生單字魔物！答對題目發動攻擊！');
-  const [rpgState, setRpgState] = useState('fighting'); // 'fighting' | 'victory' | 'defeat'
+  const [rpgState, setRpgState] = useState('fighting');
 
-  // 創意功能 5：單字接龍限時生存戰狀態
+  // 單字接龍
   const [chainActive, setChainActive] = useState(false);
   const [chainHistory, setChainHistory] = useState([]);
   const [chainInput, setChainInput] = useState('');
@@ -202,10 +244,22 @@ export default function App() {
   };
 
   const allTags = Array.from(
-    new Set(['一般單字', '必考精選', '段考範圍', '全民英檢', '稀有扭蛋', ...savedWords.map((w) => w.tag).filter(Boolean)])
+    new Set(['基礎日常', '學測核心', '高階挑戰', '一般單字', '稀有扭蛋', ...savedWords.map((w) => w.tag).filter(Boolean)])
   );
 
-  // 中英雙向查詢
+  // 依目前難度取得可用的基礎單字池
+  const getPoolByDifficulty = useCallback(
+    (diff = globalDifficulty) => {
+      const sourcePool = savedWords.length > 0 ? savedWords : STARTER_DECK;
+      if (diff === 'ALL') return sourcePool;
+      const filtered = sourcePool.filter((w) => (w.difficulty || guessWordDifficulty(w.word)) === diff);
+      if (filtered.length > 0) return filtered;
+      // 若使用者生字本裡該難度為空，自動補上內建對應難度的精選題庫
+      return STARTER_DECK.filter((w) => w.difficulty === diff);
+    },
+    [savedWords, globalDifficulty]
+  );
+
   const handleSearch = async (targetInput) => {
     const rawInput = (typeof targetInput === 'string' ? targetInput : query).trim();
     if (!rawInput) return;
@@ -251,6 +305,9 @@ export default function App() {
 
       const dictJson = await dictRes.json();
       setWordData(dictJson[0]);
+      setSelectedDiffOnSave(
+        globalDifficulty !== 'ALL' ? globalDifficulty : guessWordDifficulty(targetEnglishWord)
+      );
       recordStudyProgress(1);
       setRecentSearches((prev) => [targetEnglishWord, ...prev.filter((w) => w !== targetEnglishWord)].slice(0, 8));
 
@@ -270,7 +327,7 @@ export default function App() {
     }
   };
 
-  // 扭蛋機抽獎
+  // 扭蛋機（優先抽符合當前難度等級的扭蛋）
   const spinGacha = () => {
     if (gachaTokens <= 0 || gachaSpinning) return;
     setGachaTokens((t) => t - 1);
@@ -278,7 +335,12 @@ export default function App() {
     setGachaPrize(null);
 
     setTimeout(() => {
-      const prize = GACHA_POOL[Math.floor(Math.random() * GACHA_POOL.length)];
+      const pool =
+        globalDifficulty === 'ALL'
+          ? GACHA_POOL
+          : GACHA_POOL.filter((item) => item.difficulty === globalDifficulty);
+      const targetPool = pool.length > 0 ? pool : GACHA_POOL;
+      const prize = targetPool[Math.floor(Math.random() * targetPool.length)];
       setGachaPrize(prize);
       setGachaSpinning(false);
       speakText(prize.word);
@@ -298,6 +360,7 @@ export default function App() {
         example: prize.example,
         status: 'learning',
         tag: prize.tag,
+        difficulty: prize.difficulty || 'beginner',
         note: `抽中 ${prize.rarity} 扭蛋單字！`,
       },
       ...savedWords,
@@ -331,7 +394,8 @@ export default function App() {
           definition: firstDef,
           example: foundExample,
           status: 'learning',
-          tag: selectedTagOnSave || '一般單字',
+          tag: selectedTagOnSave || '基礎日常',
+          difficulty: selectedDiffOnSave || 'beginner',
           note: '',
         },
         ...savedWords,
@@ -343,7 +407,8 @@ export default function App() {
     setEditingWord(item.word);
     setEditForm({
       zh: item.zh || '',
-      tag: item.tag || '一般單字',
+      tag: item.tag || '基礎日常',
+      difficulty: item.difficulty || guessWordDifficulty(item.word),
       note: item.note || '',
       example: item.example || '',
     });
@@ -356,7 +421,8 @@ export default function App() {
           ? {
               ...item,
               zh: editForm.zh.trim() || item.zh,
-              tag: editForm.tag.trim() || '一般單字',
+              tag: editForm.tag.trim() || '基礎日常',
+              difficulty: editForm.difficulty || item.difficulty,
               note: editForm.note.trim(),
               example: editForm.example.trim(),
             }
@@ -378,15 +444,18 @@ export default function App() {
     );
   };
 
-  const importStarterDeck = () => {
+  // 依難度一鍵匯入對應 10 個精選單字
+  const importDeckByDifficulty = (diff) => {
     const existingSet = new Set(savedWords.map((w) => w.word));
-    const newItems = STARTER_DECK.filter((w) => !existingSet.has(w.word));
+    const candidates = diff === 'ALL' ? STARTER_DECK : STARTER_DECK.filter((w) => w.difficulty === diff);
+    const newItems = candidates.filter((w) => !existingSet.has(w.word));
     if (newItems.length === 0) {
-      alert('精選單字庫的 10 個單字都已經在你的生字本裡囉！');
+      alert('這個難度等級的精選單字都已經在你的生字本裡囉！');
       return;
     }
     setSavedWords([...newItems, ...savedWords]);
-    alert(`成功匯入 ${newItems.length} 個必考精選單字！`);
+    const label = diff === 'ALL' ? '全部難度' : DIFFICULTY_META[diff].label;
+    alert(`成功匯入 ${newItems.length} 個【${label}】精選單字！`);
   };
 
   const exportVocab = () => {
@@ -412,7 +481,13 @@ export default function App() {
             ...savedWords,
             ...parsed
               .filter((item) => item.word && !existingSet.has(item.word))
-              .map((item) => ({ status: 'learning', tag: '一般單字', note: '', ...item })),
+              .map((item) => ({
+                status: 'learning',
+                tag: '一般單字',
+                difficulty: guessWordDifficulty(item.word),
+                note: '',
+                ...item,
+              })),
           ];
           setSavedWords(merged);
           alert('生字本匯入成功！');
@@ -424,12 +499,18 @@ export default function App() {
     reader.readAsText(file);
   };
 
-  // 設定測驗選項
   const setupQuestionOptions = (target) => {
     const allChoicesPool = [...savedWords, ...STARTER_DECK, ...GACHA_POOL].filter(
       (item, index, self) => index === self.findIndex((t) => t.word === item.word)
     );
-    const distractors = shuffleArray(allChoicesPool.filter((item) => item.word !== target.word)).slice(0, 3);
+    // 優先從同難度的單字挑干擾選項，讓選項難度更一致
+    const sameDiffDistractors = allChoicesPool.filter(
+      (item) => item.word !== target.word && item.difficulty === target.difficulty
+    );
+    const fallbackDistractors = allChoicesPool.filter((item) => item.word !== target.word);
+    const poolToUse = sameDiffDistractors.length >= 3 ? sameDiffDistractors : fallbackDistractors;
+
+    const distractors = shuffleArray(poolToUse).slice(0, 3);
     setOptions(shuffleArray([target, ...distractors]));
     setSelectedOption(null);
     setSpellingInput('');
@@ -443,13 +524,14 @@ export default function App() {
     customPool = null,
     sourceOverride = quizSource,
     modeOverride = quizMode,
-    tagOverride = quizTag
+    tagOverride = quizTag,
+    diffOverride = globalDifficulty
   ) => {
     let basePool;
     if (customPool && customPool.length > 0) {
       basePool = customPool;
     } else {
-      let pool = savedWords.length > 0 ? savedWords : STARTER_DECK;
+      let pool = getPoolByDifficulty(diffOverride);
       if (tagOverride !== 'ALL') {
         const tagged = pool.filter((w) => (w.tag || '一般單字') === tagOverride);
         if (tagged.length > 0) pool = tagged;
@@ -522,7 +604,6 @@ export default function App() {
     speakText(currentQuestion.word);
   };
 
-  // 創意功能 2：AI 口說發音辨識評分
   const startSpeechPractice = (targetWord) => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
@@ -551,7 +632,6 @@ export default function App() {
         setSpeechScore(80);
         recordStudyProgress(1);
       } else {
-        // 計算字母相似度
         let matches = 0;
         for (let i = 0; i < Math.min(transcript.length, target.length); i++) {
           if (transcript[i] === target[i]) matches++;
@@ -566,25 +646,23 @@ export default function App() {
       alert('沒有偵測到聲音，請確認麥克風已開啟再試一次！');
     };
 
-    recognition.onend = () => {
-      setIsListeningMic(false);
-    };
-
+    recognition.onend = () => setIsListeningMic(false);
     recognition.start();
   };
 
-  // 創意功能 1：RPG 打怪獸邏輯
-  const spawnRpgTurn = useCallback(() => {
-    const pool = [...savedWords, ...STARTER_DECK].filter(
-      (item, idx, self) => idx === self.findIndex((t) => t.word === item.word)
-    );
-    const target = pool[Math.floor(Math.random() * pool.length)];
-    const distractors = shuffleArray(pool.filter((w) => w.word !== target.word)).slice(0, 3);
-    setRpgQuestion(target);
-    setRpgOptions(shuffleArray([target, ...distractors]));
-  }, [savedWords]);
+  // RPG 打怪獸（依照目前選定的難度出題）
+  const spawnRpgTurn = useCallback(
+    (diff = globalDifficulty) => {
+      const pool = getPoolByDifficulty(diff);
+      const target = pool[Math.floor(Math.random() * pool.length)];
+      const distractors = shuffleArray(pool.filter((w) => w.word !== target.word)).slice(0, 3);
+      setRpgQuestion(target);
+      setRpgOptions(shuffleArray([target, ...distractors]));
+    },
+    [getPoolByDifficulty, globalDifficulty]
+  );
 
-  const startRpgBattle = (newBossIndex = bossIdx) => {
+  const startRpgBattle = (newBossIndex = bossIdx, diffOverride = globalDifficulty) => {
     const boss = BOSS_LIST[newBossIndex];
     setBossIdx(newBossIndex);
     setBossHp(boss.maxHp);
@@ -592,7 +670,7 @@ export default function App() {
     setRpgCombo(0);
     setRpgState('fighting');
     setRpgLog(`⚔️ 遭遇【${boss.name}】！快選擇正確意思發動攻擊！`);
-    spawnRpgTurn();
+    spawnRpgTurn(diffOverride);
   };
 
   const handleRpgAttack = (opt) => {
@@ -617,11 +695,7 @@ export default function App() {
           titles: prev.titles?.includes(boss.title) ? prev.titles : [...(prev.titles || []), boss.title],
         }));
       } else {
-        setRpgLog(
-          isCrit
-            ? `💥 連勝爆擊！對魔王造成 ${dmg} 點雙倍傷害！`
-            : `⚔️ 攻擊命中！對魔王造成 ${dmg} 點傷害！`
-        );
+        setRpgLog(isCrit ? `💥 連勝爆擊！對魔王造成 ${dmg} 點雙倍傷害！` : `⚔️ 攻擊命中！對魔王造成 ${dmg} 點傷害！`);
         spawnRpgTurn();
       }
     } else {
@@ -638,7 +712,7 @@ export default function App() {
     }
   };
 
-  // 創意功能 5：單字接龍限時生存戰邏輯
+  // 單字接龍
   const startWordChain = () => {
     const startWords = ['apple', 'dream', 'earth', 'magic', 'ocean', 'power', 'smart', 'tiger'];
     const first = startWords[Math.floor(Math.random() * startWords.length)];
@@ -720,6 +794,16 @@ export default function App() {
     }
   };
 
+  // 全站切換難度等級
+  const handleDifficultyChange = (newDiff) => {
+    setGlobalDifficulty(newDiff);
+    if (activeTab === 'practice') {
+      startNewQuizRound(null, quizSource, quizMode, quizTag, newDiff);
+    } else if (activeTab === 'rpg') {
+      startRpgBattle(bossIdx, newDiff);
+    }
+  };
+
   const renderClozeSentence = (item) => {
     if (!item.example) return `（請根據字義拼寫：${item.definition}）`;
     const regex = new RegExp(`\\b${item.word}\\w*\\b`, 'gi');
@@ -732,7 +816,9 @@ export default function App() {
   const filteredVocab = savedWords.filter((item) => {
     const matchStatus = vocabFilter === 'all' || (item.status || 'learning') === vocabFilter;
     const matchTag = tagFilter === 'ALL' || (item.tag || '一般單字') === tagFilter;
-    return matchStatus && matchTag;
+    const itemDiff = item.difficulty || guessWordDifficulty(item.word);
+    const matchDiff = globalDifficulty === 'ALL' || itemDiff === globalDifficulty;
+    return matchStatus && matchTag && matchDiff;
   });
 
   const theme = {
@@ -746,6 +832,7 @@ export default function App() {
   };
 
   const goalPct = Math.min(100, Math.round((dailyStats.count / dailyStats.goal) * 100));
+  const currentSamples = SAMPLE_WORDS_BY_DIFF[globalDifficulty] || SAMPLE_WORDS_BY_DIFF.beginner;
 
   return (
     <div style={{ ...styles.page, backgroundColor: theme.pageBg, color: theme.textMain }}>
@@ -756,14 +843,13 @@ export default function App() {
             <span style={styles.streakPill}>
               🔥 連續學習 <strong>{dailyStats.streakDays}</strong> 天
             </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '180px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '170px' }}>
               <span style={{ fontSize: '13px', color: theme.textSub, whiteSpace: 'nowrap' }}>
                 今日任務：{dailyStats.count} / {dailyStats.goal}
               </span>
               <div style={styles.progressTrack}>
                 <div style={{ ...styles.progressFill, width: `${goalPct}%`, backgroundColor: goalPct >= 100 ? '#10b981' : '#2563eb' }} />
               </div>
-              {goalPct >= 100 && <span style={{ fontSize: '12px', color: '#10b981', fontWeight: '700' }}>✅ 達標</span>}
             </div>
           </div>
 
@@ -784,15 +870,40 @@ export default function App() {
           </button>
         </div>
 
-        {/* 標題與五大導覽分頁 */}
+        {/* 標題、難度等級切換器與導覽分頁 */}
         <header style={styles.header}>
           <div style={styles.titleRow}>
             <span style={{ fontSize: '34px' }}>🚀</span>
             <h1 style={{ ...styles.title, color: theme.textMain }}>我的英文單字創意學習網</h1>
           </div>
-          <p style={{ ...styles.subtitle, color: theme.textSub }}>
-            中英雙向查詢 • 詞彙森林 • AI 口說評分 • RPG 討伐魔王 • 接龍生存戰
-          </p>
+
+          {/* 全站三級難度等級切換器 */}
+          <div style={{ ...styles.difficultyBar, backgroundColor: theme.cardBg, borderColor: theme.border }}>
+            <span style={{ fontSize: '13px', fontWeight: '700', color: theme.textSub }}>🎯 學習難度等級：</span>
+            {[
+              { key: 'beginner', label: '🌱 初級（基礎）' },
+              { key: 'intermediate', label: '🌿 中級（學測/英檢）' },
+              { key: 'advanced', label: '🔥 高級（進階）' },
+              { key: 'ALL', label: '📚 全部混合' },
+            ].map((d) => (
+              <button
+                key={d.key}
+                onClick={() => handleDifficultyChange(d.key)}
+                style={{
+                  padding: '5px 12px',
+                  borderRadius: '999px',
+                  border: globalDifficulty === d.key ? '1px solid #2563eb' : `1px solid ${theme.border}`,
+                  backgroundColor: globalDifficulty === d.key ? '#2563eb' : 'transparent',
+                  color: globalDifficulty === d.key ? '#ffffff' : theme.textMain,
+                  fontSize: '13px',
+                  fontWeight: '700',
+                  cursor: 'pointer',
+                }}
+              >
+                {d.label}
+              </button>
+            ))}
+          </div>
 
           <nav style={styles.nav}>
             <button
@@ -834,7 +945,7 @@ export default function App() {
           </nav>
         </header>
 
-        {/* 分頁一：中英雙向查詢 + 創意功能 4（每日詞彙扭蛋機） */}
+        {/* 分頁一：查詢＆扭蛋 */}
         {activeTab === 'search' && (
           <main>
             <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }} style={{ ...styles.searchBox, backgroundColor: theme.cardBg }}>
@@ -842,7 +953,7 @@ export default function App() {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="輸入英文或中文 (例如: resilient、蘋果、機會)..."
+                placeholder="輸入英文或中文 (例如: habit、courage、蘋果)..."
                 style={{ ...styles.input, backgroundColor: 'transparent', color: theme.textMain }}
               />
               <button type="submit" style={styles.searchBtn} disabled={loading}>
@@ -851,8 +962,10 @@ export default function App() {
             </form>
 
             <div style={styles.sampleRow}>
-              <span style={{ color: theme.textSub, fontSize: '14px' }}>精選推薦：</span>
-              {SAMPLE_WORDS.map((w) => (
+              <span style={{ color: theme.textSub, fontSize: '14px' }}>
+                {globalDifficulty === 'ALL' ? '推薦試查：' : `${DIFFICULTY_META[globalDifficulty].label} 推薦：`}
+              </span>
+              {currentSamples.map((w) => (
                 <button key={w} onClick={() => handleSearch(w)} style={{ ...styles.sampleChip, backgroundColor: theme.chipBg, color: theme.chipText }}>
                   {w}
                 </button>
@@ -906,12 +1019,22 @@ export default function App() {
                       </button>
                     </div>
                     {!isSaved && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: theme.textSub }}>
-                        <span>收藏分類：</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: theme.textSub, flexWrap: 'wrap' }}>
+                        <span>難度：</span>
+                        <select
+                          value={selectedDiffOnSave}
+                          onChange={(e) => setSelectedDiffOnSave(e.target.value)}
+                          style={{ padding: '3px 6px', borderRadius: '6px', border: `1px solid ${theme.border}`, backgroundColor: theme.pageBg, color: theme.textMain }}
+                        >
+                          <option value="beginner">🌱 初級</option>
+                          <option value="intermediate">🌿 中級</option>
+                          <option value="advanced">🔥 高級</option>
+                        </select>
+                        <span>分類：</span>
                         <select
                           value={selectedTagOnSave}
                           onChange={(e) => setSelectedTagOnSave(e.target.value)}
-                          style={{ padding: '3px 8px', borderRadius: '6px', border: `1px solid ${theme.border}`, backgroundColor: theme.pageBg, color: theme.textMain }}
+                          style={{ padding: '3px 6px', borderRadius: '6px', border: `1px solid ${theme.border}`, backgroundColor: theme.pageBg, color: theme.textMain }}
                         >
                           {allTags.map((t) => (
                             <option key={t} value={t}>{t}</option>
@@ -943,30 +1066,25 @@ export default function App() {
               </div>
             )}
 
-            {/* 創意功能 4：每日詞彙扭蛋機 */}
+            {/* 每日詞彙扭蛋機 */}
             <div style={{ ...styles.gachaCard, backgroundColor: theme.cardBg, borderColor: theme.border }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                 <div>
                   <h3 style={{ margin: 0, fontSize: '20px', color: theme.textMain }}>🎲 每日神秘詞彙扭蛋機</h3>
                   <p style={{ margin: '4px 0 0', fontSize: '13px', color: theme.textSub }}>
-                    轉出課本外的稀有高階英文單字！剩餘代幣：<strong>{gachaTokens}</strong> 枚
+                    依你選的難度抽驚喜單字！剩餘代幣：<strong>{gachaTokens}</strong> 枚
                   </p>
                 </div>
                 <div style={{ display: 'flex', gap: '8px' }}>
                   <button
                     onClick={spinGacha}
                     disabled={gachaTokens <= 0 || gachaSpinning}
-                    style={{
-                      ...styles.gachaBtn,
-                      opacity: gachaTokens <= 0 ? 0.5 : 1,
-                    }}
+                    style={{ ...styles.gachaBtn, opacity: gachaTokens <= 0 ? 0.5 : 1 }}
                   >
                     {gachaSpinning ? '🌀 扭蛋轉動中...' : '🎰 轉一顆扭蛋！'}
                   </button>
                   {gachaTokens === 0 && (
-                    <button onClick={() => setGachaTokens(3)} style={styles.toolBtn}>
-                      🪙 補充 3 枚代幣
-                    </button>
+                    <button onClick={() => setGachaTokens(3)} style={styles.toolBtn}>🪙 補充 3 枚代幣</button>
                   )}
                 </div>
               </div>
@@ -976,6 +1094,9 @@ export default function App() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                     <div>
                       <span style={styles.rarityBadge}>{gachaPrize.rarity}</span>
+                      <span style={{ ...styles.diffPill, marginLeft: '6px', backgroundColor: DIFFICULTY_META[gachaPrize.difficulty].bg, color: DIFFICULTY_META[gachaPrize.difficulty].color }}>
+                        {DIFFICULTY_META[gachaPrize.difficulty].label}
+                      </span>
                       <strong style={{ fontSize: '24px', marginLeft: '10px', color: theme.textMain }}>{gachaPrize.word}</strong>
                       <span style={{ marginLeft: '8px', color: '#2563eb', fontSize: '14px' }}>{gachaPrize.phonetic}</span>
                     </div>
@@ -997,11 +1118,21 @@ export default function App() {
           </main>
         )}
 
-        {/* 分頁二：創意功能 3（詞彙生態森林）+ 生字本 */}
+        {/* 分頁二：森林生字本 */}
         {activeTab === 'vocab' && (
           <main>
             <div style={styles.toolbar}>
-              <button onClick={importStarterDeck} style={styles.starterBtn}>✨ 一鍵匯入 10 個必考單字</button>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                <button onClick={() => importDeckByDifficulty('beginner')} style={{ ...styles.starterBtn, backgroundColor: '#16a34a' }}>
+                  🌱 匯入初級 10 字
+                </button>
+                <button onClick={() => importDeckByDifficulty('intermediate')} style={{ ...styles.starterBtn, backgroundColor: '#d97706' }}>
+                  🌿 匯入中級 10 字
+                </button>
+                <button onClick={() => importDeckByDifficulty('advanced')} style={{ ...styles.starterBtn, backgroundColor: '#dc2626' }}>
+                  🔥 匯入高級 10 字
+                </button>
+              </div>
               <div style={{ display: 'flex', gap: '8px' }}>
                 {savedWords.length > 0 && <button onClick={exportVocab} style={styles.toolBtn}>💾 下載備份</button>}
                 <label style={styles.toolBtn}>
@@ -1011,19 +1142,19 @@ export default function App() {
               </div>
             </div>
 
-            {/* 創意功能 3：視覺化詞彙生態森林 */}
-            {savedWords.length > 0 && (
+            {/* 視覺化詞彙生態森林 */}
+            {filteredVocab.length > 0 && (
               <div style={{ ...styles.forestCard, backgroundColor: darkMode ? '#064e3b' : '#ecfdf5', borderColor: '#6ee7b7' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
                   <strong style={{ color: darkMode ? '#a7f3d0' : '#065f46', fontSize: '16px' }}>
                     🌲 我的詞彙生態森林（點擊小樹可聽發音並澆水升級！）
                   </strong>
                   <span style={{ fontSize: '12px', color: darkMode ? '#6ee7b7' : '#047857' }}>
-                    🌱 種子：{savedWords.filter((w) => w.status === 'unfamiliar').length} ｜ 🌿 樹苗：{savedWords.filter((w) => (w.status || 'learning') === 'learning').length} ｜ 🌳 大樹：{savedWords.filter((w) => w.status === 'mastered').length}
+                    顯示 {filteredVocab.length} 棵樹
                   </span>
                 </div>
                 <div style={styles.forestGrid}>
-                  {savedWords.map((item) => {
+                  {filteredVocab.map((item) => {
                     const st = STATUS_META[item.status || 'learning'];
                     return (
                       <button
@@ -1033,11 +1164,7 @@ export default function App() {
                           cycleWordStatus(item.word);
                         }}
                         title={`${item.word} (${item.zh}) - 點擊澆水切換成長階段`}
-                        style={{
-                          ...styles.treePlot,
-                          backgroundColor: theme.cardBg,
-                          borderColor: theme.border,
-                        }}
+                        style={{ ...styles.treePlot, backgroundColor: theme.cardBg, borderColor: theme.border }}
                       >
                         <span style={{ fontSize: '26px' }}>{st.tree}</span>
                         <span style={{ fontSize: '12px', fontWeight: '700', color: theme.textMain, marginTop: '2px' }}>
@@ -1054,10 +1181,10 @@ export default function App() {
               <>
                 <div style={{ display: 'flex', gap: '8px', marginBottom: '10px', flexWrap: 'wrap' }}>
                   {[
-                    { key: 'all', label: `全部 (${savedWords.length})` },
-                    { key: 'unfamiliar', label: `🌱 還不熟 (${savedWords.filter((w) => w.status === 'unfamiliar').length})` },
-                    { key: 'learning', label: `🌿 學習中 (${savedWords.filter((w) => (w.status || 'learning') === 'learning').length})` },
-                    { key: 'mastered', label: `🌳 已精通 (${savedWords.filter((w) => w.status === 'mastered').length})` },
+                    { key: 'all', label: `全部狀態` },
+                    { key: 'unfamiliar', label: `🌱 還不熟` },
+                    { key: 'learning', label: `🌿 學習中` },
+                    { key: 'mastered', label: `🌳 已精通` },
                   ].map((f) => (
                     <button
                       key={f.key}
@@ -1101,14 +1228,15 @@ export default function App() {
               </>
             )}
 
-            {savedWords.length === 0 ? (
+            {filteredVocab.length === 0 ? (
               <div style={{ ...styles.emptyBox, backgroundColor: theme.cardBg, color: theme.textSub }}>
-                你的詞彙森林還是空的喔！按上方的「✨ 一鍵匯入 10 個必考單字」，立刻種下第一批單字樹苗！
+                目前這個篩選條件下還沒有單字喔！你可以點擊上方的「🌱 匯入初級 10 字」，或切換頂部的難度等級。
               </div>
             ) : (
               <div style={styles.grid}>
                 {filteredVocab.map((item) => {
                   const st = STATUS_META[item.status || 'learning'];
+                  const diffInfo = DIFFICULTY_META[item.difficulty || guessWordDifficulty(item.word)];
                   const isEditing = editingWord === item.word;
                   return (
                     <div key={item.word} style={{ ...styles.vocabCard, backgroundColor: theme.cardBg }}>
@@ -1127,8 +1255,9 @@ export default function App() {
                       </div>
 
                       <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                        <span style={{ ...styles.diffPill, backgroundColor: diffInfo.bg, color: diffInfo.color }}>{diffInfo.label}</span>
                         <span style={styles.posBadge}>{item.partOfSpeech}</span>
-                        <span style={styles.tagBadge}>🏷️ {item.tag || '一般單字'}</span>
+                        <span style={styles.tagBadge}>🏷️ {item.tag || '基礎日常'}</span>
                         <button
                           onClick={() => cycleWordStatus(item.word)}
                           style={{
@@ -1148,6 +1277,15 @@ export default function App() {
 
                       {isEditing ? (
                         <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          <select
+                            value={editForm.difficulty}
+                            onChange={(e) => setEditForm({ ...editForm, difficulty: e.target.value })}
+                            style={{ ...styles.editInput, backgroundColor: theme.pageBg, color: theme.textMain, borderColor: theme.border }}
+                          >
+                            <option value="beginner">🌱 初級（基礎日常）</option>
+                            <option value="intermediate">🌿 中級（學測／英檢）</option>
+                            <option value="advanced">🔥 高級（進階挑戰）</option>
+                          </select>
                           <input type="text" value={editForm.zh} onChange={(e) => setEditForm({ ...editForm, zh: e.target.value })} placeholder="中文意思" style={{ ...styles.editInput, backgroundColor: theme.pageBg, color: theme.textMain, borderColor: theme.border }} />
                           <input type="text" value={editForm.tag} onChange={(e) => setEditForm({ ...editForm, tag: e.target.value })} placeholder="分類標籤" style={{ ...styles.editInput, backgroundColor: theme.pageBg, color: theme.textMain, borderColor: theme.border }} />
                           <input type="text" value={editForm.example} onChange={(e) => setEditForm({ ...editForm, example: e.target.value })} placeholder="英文例句" style={{ ...styles.editInput, backgroundColor: theme.pageBg, color: theme.textMain, borderColor: theme.border }} />
@@ -1169,7 +1307,7 @@ export default function App() {
           </main>
         )}
 
-        {/* 分頁三：測驗、翻轉字卡與創意功能 2（AI 口說發音教練） */}
+        {/* 分頁三：測驗與口說 */}
         {activeTab === 'practice' && (
           <main>
             <div style={styles.quizTopBar}>
@@ -1203,6 +1341,9 @@ export default function App() {
               <div style={{ ...styles.quizCard, backgroundColor: theme.cardBg }}>
                 <div style={{ ...styles.progressHeader, borderBottomColor: theme.border }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <span style={{ fontWeight: '700', color: '#2563eb' }}>
+                      {globalDifficulty === 'ALL' ? '📚 全部難度' : DIFFICULTY_META[globalDifficulty].label}
+                    </span>
                     <select
                       value={quizTag}
                       onChange={(e) => {
@@ -1220,7 +1361,6 @@ export default function App() {
                   <span style={styles.progressPill}>進度：第 {currentIdx + 1} / {quizQueue.length} 題</span>
                 </div>
 
-                {/* 四選一 */}
                 {quizMode === 'choice' && (
                   <>
                     <h2 style={{ fontSize: '38px', margin: '14px 0', color: theme.textMain }}>{currentQuestion.word}</h2>
@@ -1243,7 +1383,6 @@ export default function App() {
                   </>
                 )}
 
-                {/* 看義拼字 */}
                 {quizMode === 'spelling' && (
                   <>
                     <div style={{ margin: '16px 0' }}>
@@ -1259,7 +1398,6 @@ export default function App() {
                   </>
                 )}
 
-                {/* 聽力聽寫 */}
                 {quizMode === 'listening' && (
                   <>
                     <div style={{ margin: '18px 0' }}>
@@ -1277,7 +1415,6 @@ export default function App() {
                   </>
                 )}
 
-                {/* 例句克漏字 */}
                 {quizMode === 'cloze' && (
                   <>
                     <div style={{ margin: '18px 0' }}>
@@ -1297,7 +1434,6 @@ export default function App() {
                   </>
                 )}
 
-                {/* 翻轉字卡 */}
                 {quizMode === 'flashcards' && (
                   <div>
                     <div
@@ -1331,7 +1467,6 @@ export default function App() {
                   </div>
                 )}
 
-                {/* 創意功能 2：AI 口說發音教練 */}
                 {quizMode === 'speaking' && (
                   <div style={{ padding: '12px 0' }}>
                     <h2 style={{ fontSize: '40px', margin: '8px 0', color: theme.textMain }}>{currentQuestion.word}</h2>
@@ -1339,16 +1474,11 @@ export default function App() {
                     <div style={{ color: theme.textSub, fontSize: '15px', marginBottom: '20px' }}>{currentQuestion.zh}</div>
 
                     <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '20px' }}>
-                      <button onClick={() => speakText(currentQuestion.word, 0.95)} style={styles.audioBtn}>
-                        🔊 先聽標準示範
-                      </button>
+                      <button onClick={() => speakText(currentQuestion.word, 0.95)} style={styles.audioBtn}>🔊 先聽標準示範</button>
                       <button
                         onClick={() => startSpeechPractice(currentQuestion.word)}
                         disabled={isListeningMic}
-                        style={{
-                          ...styles.micBtn,
-                          backgroundColor: isListeningMic ? '#dc2626' : '#10b981',
-                        }}
+                        style={{ ...styles.micBtn, backgroundColor: isListeningMic ? '#dc2626' : '#10b981' }}
                       >
                         {isListeningMic ? '🎙️ 正在聆聽你的聲音...' : '🎤 按下開始唸出單字'}
                       </button>
@@ -1356,9 +1486,7 @@ export default function App() {
 
                     {speechScore !== null && (
                       <div style={{ ...styles.speechResultBox, backgroundColor: theme.pageBg, borderColor: theme.border }}>
-                        <div style={{ fontSize: '14px', color: theme.textSub }}>
-                          AI 聽到的發音：<strong>"{spokenText}"</strong>
-                        </div>
+                        <div style={{ fontSize: '14px', color: theme.textSub }}>AI 聽到的發音：<strong>"{spokenText}"</strong></div>
                         <div style={{ fontSize: '26px', fontWeight: '800', marginTop: '6px', color: speechScore >= 80 ? '#16a34a' : '#d97706' }}>
                           發音準確度：{speechScore} 分 {speechScore === 100 ? '🏆 完美母語級！' : speechScore >= 80 ? '👏 非常標準！' : '💪 再試一次會更棒！'}
                         </div>
@@ -1393,10 +1521,9 @@ export default function App() {
           </main>
         )}
 
-        {/* 分頁四：創意功能 1（⚔️ 單字 RPG 打怪獸） */}
+        {/* 分頁四：⚔️ 單字 RPG 打怪獸 */}
         {activeTab === 'rpg' && (
           <main>
-            {/* 關卡選擇與已獲得稱號 */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 {BOSS_LIST.map((b, idx) => (
@@ -1415,7 +1542,6 @@ export default function App() {
             </div>
 
             <div style={{ ...styles.rpgArena, backgroundColor: theme.cardBg, borderColor: theme.border }}>
-              {/* 魔王狀態區 */}
               <div style={styles.bossBox}>
                 <div style={{ fontSize: '64px', lineHeight: 1 }}>{BOSS_LIST[bossIdx].emoji}</div>
                 <h2 style={{ margin: '10px 0 4px', fontSize: '24px', color: theme.textMain }}>{BOSS_LIST[bossIdx].name}</h2>
@@ -1432,7 +1558,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* 勇者狀態與戰鬥訊息 */}
               <div style={styles.playerStatusRow}>
                 <div>勇者體力：{'❤️'.repeat(playerHearts)}{'🖤'.repeat(Math.max(0, 5 - playerHearts))}</div>
                 <div>連擊能量：{rpgCombo >= 3 ? `🔥 ${rpgCombo} 連擊（爆擊準備就緒！）` : `⚡ ${rpgCombo} 連擊`}</div>
@@ -1443,7 +1568,9 @@ export default function App() {
               {rpgState === 'fighting' && rpgQuestion ? (
                 <div>
                   <div style={{ margin: '16px 0' }}>
-                    <span style={{ fontSize: '13px', color: theme.textSub }}>快選出這個單字的正確中文意思來發動攻擊：</span>
+                    <span style={{ fontSize: '13px', color: theme.textSub }}>
+                      目前出題難度：{globalDifficulty === 'ALL' ? '全部難度' : DIFFICULTY_META[globalDifficulty].label}
+                    </span>
                     <h3 style={{ fontSize: '34px', margin: '6px 0', color: theme.textMain }}>{rpgQuestion.word}</h3>
                     <button onClick={() => speakText(rpgQuestion.word)} style={styles.audioBtn}>🔊 聽發音</button>
                   </div>
@@ -1471,7 +1598,7 @@ export default function App() {
           </main>
         )}
 
-        {/* 分頁五：創意功能 5（⛓️ 單字接龍限時生存戰） */}
+        {/* 分頁五：⛓️ 單字接龍限時生存戰 */}
         {activeTab === 'chain' && (
           <main>
             <div style={{ ...styles.quizCard, backgroundColor: theme.cardBg }}>
@@ -1540,7 +1667,6 @@ export default function App() {
                     </div>
                   )}
 
-                  {/* 接龍軌跡 */}
                   <div style={{ marginTop: '24px', display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '6px' }}>
                     {chainHistory.map((w, i) => (
                       <span key={i} style={{ ...styles.sampleChip, backgroundColor: theme.chipBg, color: theme.chipText }}>
@@ -1561,15 +1687,15 @@ export default function App() {
 const styles = {
   page: { minHeight: '100vh', padding: '20px 16px 40px', fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', transition: 'background-color 0.2s, color 0.2s' },
   container: { maxWidth: '880px', margin: '0 auto' },
-  topUtilityBar: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 16px', borderRadius: '14px', border: '1px solid #e2e8f0', marginBottom: '20px', gap: '12px', flexWrap: 'wrap' },
+  topUtilityBar: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 16px', borderRadius: '14px', border: '1px solid #e2e8f0', marginBottom: '18px', gap: '12px', flexWrap: 'wrap' },
   streakPill: { backgroundColor: '#fff7ed', color: '#c2410c', border: '1px solid #fed7aa', padding: '4px 12px', borderRadius: '999px', fontSize: '13px' },
   progressTrack: { flex: 1, height: '8px', backgroundColor: '#e2e8f0', borderRadius: '999px', overflow: 'hidden', maxWidth: '180px' },
   progressFill: { height: '100%', transition: 'width 0.3s ease' },
-  header: { textAlign: 'center', marginBottom: '26px' },
+  header: { textAlign: 'center', marginBottom: '24px' },
   titleRow: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px' },
   title: { fontSize: '30px', fontWeight: '800', margin: 0 },
-  subtitle: { marginTop: '8px', fontSize: '14px' },
-  nav: { display: 'flex', justifyContent: 'center', gap: '8px', marginTop: '18px', flexWrap: 'wrap' },
+  difficultyBar: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '8px 16px', borderRadius: '999px', border: '1px solid #e2e8f0', marginTop: '14px', flexWrap: 'wrap' },
+  nav: { display: 'flex', justifyContent: 'center', gap: '8px', marginTop: '16px', flexWrap: 'wrap' },
   navBtn: { padding: '9px 15px', borderRadius: '999px', border: '1px solid #cbd5e1', fontSize: '14px', fontWeight: '600', cursor: 'pointer' },
   navBtnActive: { padding: '9px 15px', borderRadius: '999px', border: '1px solid #2563eb', backgroundColor: '#2563eb', color: '#ffffff', fontSize: '14px', fontWeight: '600', cursor: 'pointer', boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)' },
   searchBox: { display: 'flex', gap: '10px', padding: '8px', borderRadius: '14px', boxShadow: '0 4px 20px rgba(15, 23, 42, 0.06)' },
@@ -1595,6 +1721,7 @@ const styles = {
   meaningBlock: { marginTop: '20px' },
   posBadge: { display: 'inline-block', backgroundColor: '#e0e7ff', color: '#3730a3', padding: '3px 10px', borderRadius: '6px', fontSize: '12px', fontWeight: '700' },
   tagBadge: { display: 'inline-block', backgroundColor: '#f3e8ff', color: '#6b21a8', padding: '3px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: '600' },
+  diffPill: { display: 'inline-block', padding: '3px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: '700' },
   defList: { marginTop: '10px', paddingLeft: '20px' },
   defItem: { marginBottom: '12px', lineHeight: '1.6' },
   defText: { fontSize: '16px' },
@@ -1608,7 +1735,7 @@ const styles = {
   forestGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(95px, 1fr))', gap: '8px' },
   treePlot: { display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '10px 6px', borderRadius: '10px', border: '1px solid #e2e8f0', cursor: 'pointer' },
   toolbar: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' },
-  starterBtn: { backgroundColor: '#8b5cf6', color: '#ffffff', border: 'none', borderRadius: '10px', padding: '8px 16px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' },
+  starterBtn: { color: '#ffffff', border: 'none', borderRadius: '10px', padding: '8px 14px', fontSize: '13px', fontWeight: '700', cursor: 'pointer' },
   toolBtn: { backgroundColor: '#ffffff', color: '#334155', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
   emptyBox: { padding: '40px 20px', borderRadius: '16px', textAlign: 'center', fontSize: '16px' },
   grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '16px' },
